@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CheatTable CheatEngineTableVersion="42">
+  <CheatEntries>
+    <CheatEntry>
+      <ID>0</ID>
+      <Description>"[X] &lt;== Humankind v1.0.29.4742 (Steam) Script - God Mode Only"</Description>
+      <Options moHideChildren="1" moDeactivateChildrenAsWell="1"/>
+      <Color>FF8080</Color>
+      <VariableType>Auto Assembler Script</VariableType>
+      <AssemblerScript>{
+===========================================
+ Game Title    : Humankind
+ Game Version  : 1.0.29.4742 (Steam)
+ Process Name  : Humankind.exe
+ Script Version: 1.13 - God Mode Only
+ CE Version    : 7.4
+ Original Author : Recifense (v1.13 for 1.0.27.4539, 11-Dec-2024)
+ Updated by      : iBetterCallLev
+ Release date    : 29-Dec-2026
+ History:
+ 29-Dec-2026: Updated God Mode Only script for game version 1.0.29.4742
+===========================================
+}
+
+//=========================================
+// Checking CE version
+{$lua}
+  if(getCEVersion() &lt; 7.0) then
+    ShowMessage('Sorry. CE version should be 7.0 or above')
+  end
+{$asm}
+
+//=========================================
+// Checking Selected Process
+{$lua}
+  if(process == nil) then
+    ShowMessage('No process was selected')
+  elseif (string.upper(process) ~= string.upper("Humankind.exe")) then
+    ShowMessage('Warning. Expected Process = Humankind.exe')
+  end
+{$asm}
+
+//=========================================
+{$lua}
+  monoAA_USEMONO(process,false)
+  if waitForPDB then
+    waitForPDB()
+  end
+{$asm}
+
+//=========================================
+// Definitions (updated for 1.0.29.4742)
+define(MOHP,Amplitude.Mercury.AI.AIController:IsControlledByHuman+0058)
+define(GDMD,Amplitude.Mercury.Simulation.DepartmentOfDefense:ForceHealthRatio+0008)
+
+//=========================================
+[ENABLE]
+//=========================================
+// Check if script is compatible to this game version
+assert(MOHP,48 8B C8 83 39 00 0F B6 80 28 02 00 00)
+assert(GDMD,48 89 75 F8 48 8B F1 48 89 55 D8 48 85 F6)
+
+//=========================================
+alloc(MyCode,8192,$process)
+
+//=========================================
+// Declaration section
+label(_MonHumanPlayer)
+label(_BackMHP)
+label(_GodMode)
+label(_BackGMD)
+
+label(_GodMD00)
+label(_GodMD01)
+
+label(iEnableGMD)
+
+label(pEmpire)
+label(pRet)
+
+label(pMOHP)
+label(pGDMD)
+
+//=========================================
+// Registering Symbols
+registersymbol(MyCode)
+registersymbol(iEnableGMD)
+registersymbol(pEmpire)
+registersymbol(pMOHP)
+registersymbol(pGDMD)
+
+//=========================================
+MyCode:
+//=========================================
+// Finds the Human Player Major Empire
+_MonHumanPlayer:
+ mov rcx,_BackMHP
+ mov [pRet+00],rcx
+
+ test rax,rax
+ jz _ExitMHP
+
+ cmp byte ptr [rax+00000228],1
+ jne _ExitMHP
+
+ mov [pEmpire],rax
+
+_ExitMHP:
+ mov rcx,rax
+ cmp dword ptr [rcx],00
+ movzx eax,byte ptr [rax+00000228]
+
+ jmp [pRet+00]
+
+//=========================================
+// God Mode
+_GodMode:
+ mov rax,_BackGMD
+ mov [pRet+20],rax
+
+ mov [rbp-08],rsi
+
+ cmp dword ptr [iEnableGMD],0
+ je _ExitGMD
+
+ mov rsi,[pEmpire]
+ test rsi,rsi
+ jz _ExitGMD
+
+ mov rsi,[rsi+00000148]
+ test rsi,rsi
+ jz _ExitGMD
+
+ mov eax,[rsi+58]
+ test rax,rax
+ jz _ExitGMD
+
+ mov rsi,[rsi+40]
+ lea rsi,[rsi+20]
+ lea r11,[rsi+rax*4]
+
+ mov eax,[rcx+10]
+
+_GodMD00:
+ cmp eax,[rsi]
+ je _GodMD01
+
+ lea rsi,[rsi+04]
+ cmp rsi,r11
+ js _GodMD00
+ jmp _ExitGMD
+
+_GodMD01:
+ mov edx,#1000
+ mov [rcx+00000204],edx
+
+_ExitGMD:
+ mov rsi,rcx
+ mov [rbp-28],rdx
+ test rsi,rsi
+
+ jmp [pRet+20]
+
+//=========================================
+align 10,'='
+//=========================================
+ db '===============================&gt;'
+ db 'CE7.4 Script by Recifense 241211 - God Mode Only'
+ db 'Updated by iBetterCallLev for v1.0.29.4742 (29-Dec-2026)'
+//=========================================
+// Variables
+iEnableGMD:
+ dq 0
+
+pEmpire:
+ dq 0
+
+pRet:
+ dq 0
+
+//=========================================
+// Hacking Points
+MOHP:
+pMOHP:
+ mov rcx,_MonHumanPlayer
+ jmp rcx
+ nop
+_BackMHP:
+
+GDMD:
+pGDMD:
+ mov rax,_GodMode
+ jmp rax
+ nop
+ nop
+_BackGMD:
+
+//=========================================
+// Script for Restoring Original Codes
+[DISABLE]
+pMOHP:
+ db 48 8B C8 83 39 00 0F B6 80 28 02 00 00
+
+pGDMD:
+ db 48 89 75 F8 48 8B F1 48 89 55 D8 48 85 F6
+
+//=========================================
+// Unregistering Symbols
+unregistersymbol(MyCode)
+unregistersymbol(iEnableGMD)
+unregistersymbol(pEmpire)
+unregistersymbol(pMOHP)
+unregistersymbol(pGDMD)
+
+//=========================================
+// Turning CE mono features OFF
+{$lua}
+  monopipe.destroy()
+  monopipe=nil
+{$asm}
+
+//=========================================
+dealloc(MyCode)
+//============= Scripts End ===============
+</AssemblerScript>
+      <CheatEntries>
+        <CheatEntry>
+          <ID>14</ID>
+          <Description>"[X] &lt;== God Mode"</Description>
+          <Color>C08000</Color>
+          <VariableType>Auto Assembler Script</VariableType>
+          <AssemblerScript>[enable]
+{$LUA}
+writeInteger("iEnableGMD",1)
+memrec.Color=0x0004000
+{$ASM}
+
+[disable]
+{$LUA}
+writeInteger("iEnableGMD",0)
+memrec.Color=0x0c08000
+{$ASM}
+</AssemblerScript>
+        </CheatEntry>
+      </CheatEntries>
+    </CheatEntry>
+  </CheatEntries>
+</CheatTable>
